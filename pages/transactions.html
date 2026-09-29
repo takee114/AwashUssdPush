@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Transactions — Awash USSD Push</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+--navy:#0A0F1E;--surface:#111827;--surface2:#1C2333;--surface3:#252E42;
+--border:#2A3452;--text:#E8EEFF;--text2:#8892B0;--text3:#4A5580;
+--amber:#F5A623;--indigo:#4F5FE0;
+--emerald:#00C48C;--emerald-dim:#00291E;
+--rose:#FF5C5C;--rose-dim:#2A0F0F;
+--violet:#A78BFA;--violet-dim:#1E1535;
+--pending:#5BA3F5;--pending-dim:#0C1E35;
+}
+body{font-family:'Inter',sans-serif;background:var(--navy);color:var(--text);min-height:100vh;padding:32px 20px}
+.wrap{max-width:1100px;margin:0 auto}
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:36px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-icon{width:40px;height:40px;background:var(--amber);border-radius:10px;display:flex;align-items:center;justify-content:center}
+.brand-icon svg{width:22px;height:22px;fill:none;stroke:var(--navy);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.brand-name{font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:600}
+.brand-sub{font-size:12px;color:var(--text2);margin-top:1px}
+nav{display:flex;gap:6px}
+.nav-link{font-size:13px;font-weight:500;color:var(--text2);padding:7px 14px;border-radius:8px;text-decoration:none;transition:background .2s,color .2s}
+.nav-link:hover,.nav-link.active{background:var(--surface2);color:var(--text)}
+.page-title{font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:600}
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.filter-select{background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text2);font-size:13px;padding:7px 12px;outline:none;font-family:'Inter',sans-serif;cursor:pointer}
+.filter-select:focus{border-color:var(--indigo)}
+.per-page-label{font-size:12px;color:var(--text3)}
+.table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden;overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:700px}
+thead tr{border-bottom:1px solid var(--border)}
+th{padding:12px 16px;text-align:left;font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.07em;color:var(--text3)}
+td{padding:13px 16px;font-size:13px;border-bottom:1px solid var(--border);color:var(--text2);vertical-align:top}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover{background:var(--surface2)}
+.mono{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--indigo)}
+.amount{font-family:'Space Grotesk',sans-serif;font-size:14px;font-weight:500;color:var(--text)}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.badge.APPROVED{background:var(--violet-dim);color:var(--violet)}
+.badge.VALIDATED{background:var(--emerald-dim);color:var(--emerald)}
+.badge.FAILED{background:var(--rose-dim);color:var(--rose)}
+.badge.PENDING{background:var(--pending-dim);color:var(--pending)}
+.badge.CANCELLED{background:var(--surface3);color:var(--text3)}
+.badge.EXPIRED{background:#2A2410;color:var(--amber)}
+.json-cell{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text3);max-width:260px;white-space:pre-wrap;word-break:break-all;line-height:1.5;background:var(--surface2);border-radius:6px;padding:6px 8px}
+.expand-btn{background:none;border:1px solid var(--border);color:var(--text3);padding:2px 8px;border-radius:4px;font-size:11px;cursor:pointer;font-family:'Inter',sans-serif;margin-top:4px;transition:border-color .2s}
+.expand-btn:hover{border-color:var(--indigo);color:var(--indigo)}
+.empty{padding:60px;text-align:center;color:var(--text3);font-size:14px}
+.info-note{font-size:11px;color:var(--text3);margin-bottom:10px;padding:8px 12px;background:var(--surface2);border-radius:8px;border:1px solid var(--border)}
+.pagination-bar{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-top:1px solid var(--border);flex-wrap:wrap;gap:10px}
+.page-info{font-size:12px;color:var(--text3)}
+.page-info span{color:var(--text2);font-weight:500}
+.page-btns{display:flex;gap:4px;align-items:center}
+.page-btn{background:var(--surface2);border:1px solid var(--border);color:var(--text2);width:32px;height:32px;border-radius:7px;font-size:13px;cursor:pointer;transition:background .15s,color .15s;display:flex;align-items:center;justify-content:center;font-family:'Inter',sans-serif}
+.page-btn:hover:not(:disabled){background:var(--surface3);color:var(--text)}
+.page-btn:disabled{opacity:.35;cursor:not-allowed}
+.page-btn.active{background:var(--indigo);border-color:var(--indigo);color:#fff}
+.page-ellipsis{color:var(--text3);font-size:13px;padding:0 4px}
+@media(max-width:640px){nav{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-icon"><svg viewBox="0 0 24 24"><path d="M3 10h18M3 14h18M10 6l2-3 2 3M10 18l2 3 2-3M6 10v4M18 10v4"/></svg></div>
+    <div>
+      <div class="brand-name">Awash USSD Push</div>
+      <div class="brand-sub">Payment Management</div>
+    </div>
+  </div>
+  <nav>
+    <a class="nav-link" href="/">Home</a>
+    <!-- <a class="nav-link" href="/dashboard">Dashboard</a> -->
+    <!-- <a class="nav-link" href="/payments">Payments</a> -->
+    <a class="nav-link" href="/callbacks">Callbacks</a>
+    <a class="nav-link active" href="/transactions">Transactions</a>
+  </nav>
+</div>
+
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:12px;flex-wrap:wrap">
+  <div class="page-title">Transaction Log</div>
+  <div class="toolbar">
+    <label class="per-page-label" for="statusFilter">Status:</label>
+    <select class="filter-select" id="statusFilter" onchange="state.page=1;load()">
+      <option value="">All statuses</option>
+      <option value="FAILED">Failed</option>
+      <option value="PENDING">Pending</option>
+      <option value="VALIDATED">Validated</option>
+      <option value="CANCELLED">Cancelled</option>
+      <option value="APPROVED">Approved</option>
+      <option value="EXPIRED">Expired</option>
+    </select>
+
+    <span class="per-page-label">Per page:</span>
+    <select class="filter-select" id="limitSelect" onchange="state.page=1;load()">
+      <option value="10">10</option>
+      <option value="25">25</option>
+      <option value="50">50</option>
+    </select>
+  </div>
+</div>
+
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Reference</th>
+        <th>Transaction ID</th>
+        <th>Status</th>
+        <th>Amount</th>
+        <th>Phone</th>
+        <th>Return Code</th>
+        <th>Return Message</th>
+        <th>Response</th>
+        <th>Created</th>
+      </tr>
+    </thead>
+    <tbody id="tbody"><tr><td colspan="10" class="empty">Loading…</td></tr></tbody>
+  </table>
+  <div class="pagination-bar" id="paginationBar" style="display:none">
+    <div class="page-info" id="pageInfo"></div>
+    <div class="page-btns" id="pageBtns"></div>
+  </div>
+</div>
+
+</div>
+<script>
+const BASE = '/api/v1/awashussd';
+const state = { page: 1, pages: 1, total: 0 };
+
+function getLimit() { return parseInt(document.getElementById('limitSelect').value) || 10; }
+
+function truncateJson(obj) {
+  if (!obj) return { short: '—', full: null };
+  const s = JSON.stringify(obj, null, 2);
+  if (s.length < 120) return { short: s, full: null };
+  return { short: s.slice(0, 120) + '…', full: s };
+}
+
+async function load() {
+  document.getElementById('tbody').innerHTML = '<tr><td colspan="10" class="empty">Loading…</td></tr>';
+  try {
+    const qs = new URLSearchParams({ page: state.page, limit: getLimit() });
+    const status = document.getElementById('statusFilter')?.value;
+    if (status) qs.append('status', status);
+
+    const r = await fetch(`${BASE}/transaction-history?` + qs);
+    const d = await r.json();
+    const p = d.pagination;
+    state.pages = p.pages || 1;
+    state.total = p.total || 0;
+
+    if (!d.transactions?.length) {
+      document.getElementById('tbody').innerHTML = '<tr><td colspan="10" class="empty">No transactions found</td></tr>';
+      document.getElementById('paginationBar').style.display = 'none';
+      return;
+    }
+
+    document.getElementById('tbody').innerHTML = d.transactions.map((t, i) => {
+      const { short, full } = truncateJson(t.response_data);
+      const eid = 'json-' + state.page + '-' + i;
+      const fullEscaped = full ? full.replace(/\\/g, '\\\\').replace(/`/g, '\\`') : '';
+      return `<tr>
+        <td class="mono">#${t.id}</td>
+        <td class="mono">${t.external_reference || '—'}</td>
+        <td class="mono">${t.transaction_id || '—'}</td>
+        <td><span class="badge ${t.status || ''}">${t.status || '—'}</span></td>
+        <td class="amount">${t.amount != null ? Number(t.amount).toLocaleString() + ' ETB' : '—'}</td>
+        <td>${t.payer_phone || '—'}</td>
+        <td style="font-size:12px">${t.return_code ?? '—'}</td>
+        <td style="font-size:12px;color:var(--text3)">${t.return_message || '—'}</td>
+        <td>
+          <div class="json-cell" id="${eid}">${short}</div>
+          ${full ? `<button class="expand-btn" onclick="expand('${eid}',\`${fullEscaped}\`,this)">Show all</button>` : ''}
+        </td>
+        <td style="white-space:nowrap">${new Date(t.created_at).toLocaleString()}</td>
+      </tr>`;
+    }).join('');
+
+    renderPagination(p);
+  } catch (e) {
+    document.getElementById('tbody').innerHTML = '<tr><td colspan="10" class="empty">Failed to load transactions</td></tr>';
+  }
+}
+
+function expand(id, full, btn) {
+  document.getElementById(id).textContent = full;
+  btn.remove();
+}
+
+function renderPagination(p) {
+  const from = (p.page - 1) * p.limit + 1;
+  const to = Math.min(p.page * p.limit, p.total);
+  document.getElementById('pageInfo').innerHTML = `Showing <span>${from}–${to}</span> of <span>${p.total}</span>`;
+  const pages = pageRange(p.page, p.pages);
+  document.getElementById('pageBtns').innerHTML = `
+    <button class="page-btn" onclick="go(${p.page - 1})" ${p.page <= 1 ? 'disabled' : ''}>&#8592;</button>
+    ${pages.map(pg => pg === '…'
+      ? '<span class="page-ellipsis">…</span>'
+      : `<button class="page-btn${pg === p.page ? ' active' : ''}" onclick="go(${pg})">${pg}</button>`
+    ).join('')}
+    <button class="page-btn" onclick="go(${p.page + 1})" ${p.page >= p.pages ? 'disabled' : ''}>&#8594;</button>`;
+  document.getElementById('paginationBar').style.display = 'flex';
+}
+
+function pageRange(cur, total) {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  if (cur <= 4) return [1, 2, 3, 4, 5, '…', total];
+  if (cur >= total - 3) return [1, '…', total - 4, total - 3, total - 2, total - 1, total];
+  return [1, '…', cur - 1, cur, cur + 1, '…', total];
+}
+
+function go(p) {
+  if (p < 1 || p > state.pages) return;
+  state.page = p;
+  load();
+}
+
+load();
+</script>
+</body>
+</html>

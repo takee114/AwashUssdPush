@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Awash USSD Push</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box }
+
+        :root {
+            --navy: #0A0F1E;
+            --surface: #111827;
+            --surface2: #1C2333;
+            --surface3: #252E42;
+            --border: #2A3452;
+            --border2: #3A4668;
+            --text: #E8EEFF;
+            --text2: #8892B0;
+            --text3: #4A5580;
+            --amber: #F5A623;
+            --amber-dim: #3D2E0A;
+            --amber-text: #F7C274;
+            --indigo: #4F5FE0;
+            --indigo-dim: #1A1E4A;
+            --emerald: #00C48C;
+            --emerald-dim: #00291E;
+            --rose: #FF5C5C;
+            --rose-dim: #2A0F0F;
+            --violet: #A78BFA;
+            --violet-dim: #1E1535;
+            --pending: #5BA3F5;
+            --pending-dim: #0C1E35;
+        }
+
+        body { font-family: 'Inter', sans-serif; background: var(--navy); color: var(--text); min-height: 100vh; padding: 32px 20px }
+        .wrap { max-width: 860px; margin: 0 auto }
+
+        .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 36px }
+        .brand { display: flex; align-items: center; gap: 12px }
+        .brand-icon { width: 40px; height: 40px; background: var(--amber); border-radius: 10px; display: flex; align-items: center; justify-content: center }
+        .brand-icon svg { width: 22px; height: 22px; fill: none; stroke: var(--navy); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+        .brand-name { font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 600; color: var(--text) }
+        .brand-sub { font-size: 12px; color: var(--text2); margin-top: 1px }
+
+        nav { display: flex; gap: 6px }
+        .nav-link { font-size: 13px; font-weight: 500; color: var(--text2); padding: 7px 14px; border-radius: 8px; text-decoration: none; transition: background .2s, color .2s; cursor: pointer }
+        .nav-link:hover, .nav-link.active { background: var(--surface2); color: var(--text) }
+
+        /* ── Stats bar ── */
+        .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 28px }
+        .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px }
+        .stat-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: .06em; font-weight: 500 }
+        .stat-val { font-size: 26px; font-weight: 600; margin-top: 6px; font-family: 'Space Grotesk', sans-serif }
+        .stat-val.total     { color: var(--text) }
+        .stat-val.validated { color: var(--emerald) }
+        .stat-val.pending   { color: var(--pending) }
+        .stat-val.failed    { color: var(--rose) }
+
+        /* ── Main grid ── */
+        .main-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px }
+        .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px }
+        .panel-title { font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 500; color: var(--text2); text-transform: uppercase; letter-spacing: .07em; margin-bottom: 20px }
+
+        /* ── Form ── */
+        .field { margin-bottom: 16px }
+        .field label { display: block; font-size: 12px; font-weight: 500; color: var(--text2); margin-bottom: 7px; text-transform: uppercase; letter-spacing: .05em }
+        .field input { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; font-size: 15px; color: var(--text); font-family: 'Inter', sans-serif; transition: border-color .2s; outline: none }
+        .field input:focus { border-color: var(--indigo) }
+        .field input::placeholder { color: var(--text3) }
+
+        .btn { width: 100%; padding: 13px; border: none; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; transition: transform .15s, opacity .2s; font-family: 'Inter', sans-serif }
+        .btn:hover { transform: translateY(-1px) }
+        .btn:disabled { opacity: .4; cursor: not-allowed; transform: none }
+        .btn-primary { background: var(--amber); color: var(--navy) }
+        .btn-ghost { background: var(--surface3); color: var(--text2); margin-top: 8px }
+        .btn-danger { background: var(--rose-dim); color: var(--rose); border: 1px solid var(--rose-dim) }
+
+        .ref-row { display: flex; gap: 8px; margin-bottom: 16px }
+        .ref-input { flex: 1; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; font-size: 13px; color: var(--text); font-family: 'JetBrains Mono', monospace; outline: none; transition: border-color .2s }
+        .ref-input:focus { border-color: var(--indigo) }
+        .ref-input::placeholder { color: var(--text3) }
+
+        .btn-sm { padding: 0 14px; height: 44px; border: none; border-radius: 10px; font-size: 13px; font-weight: 500; cursor: pointer; background: var(--surface3); color: var(--text2); font-family: 'Inter', sans-serif; transition: background .2s; white-space: nowrap }
+        .btn-sm:hover { background: var(--border); color: var(--text) }
+
+        .action-row { display: flex; gap: 8px; margin-top: 4px }
+        .action-row .btn { flex: 1 }
+
+        /* ── Response panel ── */
+        .response-area { margin-top: 0; display: none }
+        .response-area.show { display: block }
+
+        .res-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 5px 12px; border-radius: 20px; margin-bottom: 12px; text-transform: uppercase; letter-spacing: .05em }
+        .res-badge.success { background: var(--emerald-dim); color: var(--emerald) }
+        .res-badge.error   { background: var(--rose-dim); color: var(--rose) }
+        .res-badge.pending { background: var(--pending-dim); color: var(--pending) }
+        .res-badge.loading { background: var(--amber-dim); color: var(--amber-text) }
+
+        .pulse-ring { display: inline-block; width: 8px; height: 8px; border-radius: 50%; position: relative }
+        .pulse-ring.active { background: var(--pending) }
+        .pulse-ring.active::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; border: 2px solid var(--pending); animation: pulse 1.4s ease-out infinite }
+        @keyframes pulse { 0% { transform: scale(1); opacity: .7 } 100% { transform: scale(2.2); opacity: 0 } }
+
+        .res-pre { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 14px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text2); overflow: auto; max-height: 320px; line-height: 1.6 }
+
+        /* ── Quick links ── */
+        .quick-links { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 16px }
+        .ql { background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 16px 12px; text-align: center; cursor: pointer; text-decoration: none; transition: border-color .2s, background .2s; display: block }
+        .ql:hover { border-color: var(--amber); background: var(--surface3) }
+        .ql-icon { font-size: 20px; margin-bottom: 6px; display: block }
+        .ql-label { font-size: 12px; font-weight: 500; color: var(--text2) }
+
+        /* ── Status copy feedback ── */
+        .copy-toast { position: fixed; bottom: 24px; right: 24px; background: var(--surface3); border: 1px solid var(--border); border-radius: 8px; padding: 10px 16px; font-size: 13px; color: var(--text2); opacity: 0; transition: opacity .25s; pointer-events: none }
+        .copy-toast.show { opacity: 1 }
+
+        .idle-placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; padding: 40px 0; color: var(--text3); font-size: 13px; gap: 12px }
+
+        @media(max-width:640px) {
+            .stats { grid-template-columns: repeat(2, 1fr) }
+            .main-grid { grid-template-columns: 1fr }
+            .quick-links { grid-template-columns: repeat(2, 1fr) }
+            nav { display: none }
+        }
+    </style>
+</head>
+<body>
+<div class="wrap">
+
+    <div class="topbar">
+        <div class="brand">
+            <div class="brand-icon">
+                <svg viewBox="0 0 24 24"><path d="M3 10h18M3 14h18M10 6l2-3 2 3M10 18l2 3 2-3M6 10v4M18 10v4"/></svg>
+            </div>
+            <div>
+                <div class="brand-name">Awash USSD Push</div>
+                <div class="brand-sub">Payment Management</div>
+            </div>
+        </div>
+        <nav>
+            <a class="nav-link active" href="/">Home</a>
+            <!-- <a class="nav-link" href="/dashboard">Dashboard</a> -->
+            <!-- <a class="nav-link" href="/payments">Payments</a> -->
+            <a class="nav-link" href="/callbacks">Callbacks</a>
+            <a class="nav-link" href="/transactions">Transactions</a>
+        </nav>
+    </div>
+
+    <!-- Live stats bar -->
+    <div class="stats">
+        <div class="stat">
+            <div class="stat-label">Total</div>
+            <div class="stat-val total" id="statTotal">—</div>
+        </div>
+        <div class="stat">
+            <div class="stat-label">Validated</div>
+            <div class="stat-val validated" id="statValidated">—</div>
+        </div>
+        <div class="stat">
+            <div class="stat-label">Pending</div>
+            <div class="stat-val pending" id="statPending">—</div>
+        </div>
+        <div class="stat">
+            <div class="stat-label">Failed</div>
+            <div class="stat-val failed" id="statFailed">—</div>
+        </div>
+    </div>
+
+    <div class="main-grid">
+        <!-- Left: form -->
+        <div class="panel">
+            <div class="panel-title">New payment request</div>
+            <div class="field">
+                <label>Amount (ETB)</label>
+                <input type="number" id="amount" min="1" step="0.01" placeholder="0.00">
+            </div>
+            <div class="field">
+                <label>Phone number</label>
+                <input type="tel" id="phone" pattern="251[79][0-9]{8}" maxlength="12" placeholder="251911111111">
+            </div>
+            <button class="btn btn-primary" onclick="sendPayment()">Send payment request</button>
+
+            <div style="margin-top:24px">
+                <div class="panel-title" style="margin-bottom:12px">Reference lookup</div>
+                <div class="ref-row">
+                    <input class="ref-input" type="text" id="externalReference" placeholder="SOV-…">
+                    <button class="btn-sm" onclick="copyReference()">Copy</button>
+                </div>
+                <div class="action-row">
+                    <button class="btn btn-ghost" onclick="checkStatus()">Check status</button>
+                    <button class="btn btn-danger" onclick="cancelPayment()">Cancel</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: response -->
+        <div class="panel" style="display:flex;flex-direction:column;min-height:340px">
+            <div class="panel-title">Response</div>
+            <div id="idlePlaceholder" class="idle-placeholder">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+                    <rect x="2" y="5" width="20" height="14" rx="3"/>
+                    <path d="M2 10h20"/>
+                </svg>
+                Awaiting request
+            </div>
+            <div id="responseContent" style="flex:1;display:none"></div>
+        </div>
+    </div>
+
+    <!-- Quick links
+    <div class="quick-links">
+        <a class="ql" href="/dashboard">
+            <span class="ql-icon">📊</span>
+            <span class="ql-label">Dashboard</span>
+        </a>
+        <a class="ql" href="/payments">
+            <span class="ql-icon">💳</span>
+            <span class="ql-label">Payments</span>
+        </a>
+        <a class="ql" href="/callbacks">
+            <span class="ql-icon">🔔</span>
+            <span class="ql-label">Callbacks</span>
+        </a>
+        <a class="ql" href="/transactions">
+            <span class="ql-icon">📋</span>
+            <span class="ql-label">Transactions</span>
+        </a>
+    </div> -->
+
+</div>
+
+<div class="copy-toast" id="copyToast">Copied to clipboard</div>
+
+<script>
+const BASE = '/api/v1/awashussd';
+
+function setLoading(s) {
+    document.querySelectorAll('button').forEach(b => b.disabled = s);
+}
+
+function showResponse(content, type = 'info') {
+    document.getElementById('idlePlaceholder').style.display = 'none';
+    const rc = document.getElementById('responseContent');
+    rc.style.display = 'block';
+
+    // Colour-code based on success/failure in the payload
+    let badgeClass = 'pending';
+    let badgeLabel = 'Response';
+    if (typeof content === 'object') {
+        if (content.success === true)  { badgeClass = 'success'; badgeLabel = 'Success'; }
+        if (content.success === false) { badgeClass = 'error';   badgeLabel = 'Failed'; }
+    }
+    if (type === 'loading') { badgeClass = 'loading'; badgeLabel = 'Processing…'; }
+    if (type === 'error')   { badgeClass = 'error';   badgeLabel = 'Error'; }
+
+    const text = typeof content === 'string' ? content : JSON.stringify(content, null, 2);
+    rc.innerHTML = `
+        <span class="res-badge ${badgeClass}">${badgeLabel}</span>
+        <pre class="res-pre">${escHtml(text)}</pre>`;
+}
+
+function escHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function validatePhone(phone) {
+    return /^251[79]\d{8}$/.test(phone);
+}
+
+async function sendPayment() {
+    const amount = document.getElementById('amount').value;
+    const phone  = document.getElementById('phone').value.trim();
+
+    if (!amount || Number(amount) <= 0) { showResponse('Amount must be greater than 0', 'error'); return; }
+    if (!validatePhone(phone))          { showResponse('Invalid phone — must be 251 followed by 7 or 9 and 8 digits', 'error'); return; }
+
+    setLoading(true);
+    showResponse('Sending payment request…', 'loading');
+
+    try {
+        const r    = await fetch(`${BASE}/send-payment`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amount: Number(amount), payerPhone: phone }) });
+        const data = await r.json();
+
+        if (data.externalReference) {
+            document.getElementById('externalReference').value = data.externalReference;
+        }
+        showResponse(data);
+        loadStats();
+    } catch (e) {
+        showResponse(e.message, 'error');
+    } finally {
+        setLoading(false);
+    }
+}
+
+async function checkStatus() {
+    const ref = document.getElementById('externalReference').value.trim();
+    if (!ref) { showResponse('Enter a reference first', 'error'); return; }
+
+    setLoading(true);
+    showResponse('Checking status…', 'loading');
+
+    try {
+         const r = await fetch(
+            `${BASE}/check-status?externalReference=${encodeURIComponent(ref)}`,
+            {
+                method: 'GET'
+            }
+        ); 
+         const data = await r.json();
+        showResponse(data);
+        loadStats();
+    } catch (e) {
+        showResponse(e.message, 'error');
+    } finally {
+        setLoading(false);
+    }
+}
+
+async function cancelPayment() {
+    const ref = document.getElementById('externalReference').value.trim();
+    if (!ref) { showResponse('Enter a reference first', 'error'); return; }
+    if (!confirm(`Cancel payment ${ref}?`)) return;
+
+    setLoading(true);
+    showResponse('Cancelling…', 'loading');
+
+    try {
+        const r    = await fetch(`${BASE}/cancel-payment`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ externalReference: ref }) });
+        const data = await r.json();
+        showResponse(data);
+        loadStats();
+    } catch (e) {
+        showResponse(e.message, 'error');
+    } finally {
+        setLoading(false);
+    }
+}
+
+function copyReference() {
+    const value = document.getElementById('externalReference').value;
+    if (!value) return;
+    navigator.clipboard.writeText(value).then(() => {
+        const toast = document.getElementById('copyToast');
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 2000);
+    });
+}
+
+async function loadStats() {
+    try {
+        const r    = await fetch(`${BASE}/dashboard-stats`);
+        const data = await r.json();
+        const pr   = data.paymentRequests;
+        document.getElementById('statTotal').textContent     = pr.total     ?? '—';
+        document.getElementById('statValidated').textContent = pr.validated ?? '—';
+        document.getElementById('statPending').textContent   = pr.pending   ?? '—';
+        document.getElementById('statFailed').textContent    = pr.failed    ?? '—';
+    } catch (e) {
+        console.error('Failed to load stats:', e);
+    }
+}
+
+// Defaults
+document.getElementById('amount').value = '1';
+document.getElementById('phone').value  = '251911111111';
+
+loadStats();
+setInterval(loadStats, 10000);
+</script>
+</body>
+</html>
